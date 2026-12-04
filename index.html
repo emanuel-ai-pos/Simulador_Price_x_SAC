@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador SAC × Price</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #15201c;
+      --ink-soft: #3a4a44;
+      --muted: #6b7a73;
+      --line: #d8e0db;
+      --paper: #f3f6f3;
+      --surface: #ffffff;
+      --sac: #1f7a4d;
+      --sac-soft: #e4f3ea;
+      --price: #b45a1a;
+      --price-soft: #f8ebe1;
+      --accent: #0e5c4a;
+      --shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent);
+      --radius: 14px;
+      --font: "DM Sans", system-ui, sans-serif;
+      --display: "Instrument Serif", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 8% -10%, #d9ebe2 0%, transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, #f0e2d4 0%, transparent 50%),
+        #f9f7f2;
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .brand-logo {
+      display: block;
+      width: min(320px, 72vw);
+      height: auto;
+      margin: 0 auto 0.55rem;
+    }
+
+    .wrap {
+      width: min(1120px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2rem 0 4rem;
+    }
+
+    header.app-head {
+      display: grid;
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+      animation: rise 0.55s ease both;
+    }
+
+    .head-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.85rem;
+      align-items: flex-end;
+    }
+
+    header.app-head h1 {
+      font-family: var(--display);
+      font-weight: 400;
+      font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    header.app-head h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    header.app-head p {
+      color: var(--ink-soft);
+      max-width: 42rem;
+      font-size: 1.02rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #eef7f3;
+    }
+
+    .btn--primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn--primary:hover {
+      background: #0a4739;
+      border-color: #0a4739;
+      color: #fff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.15rem 1.2rem 1.3rem;
+    }
+
+    .controls {
+      position: sticky;
+      top: 1rem;
+      display: grid;
+      gap: 0.95rem;
+      animation: rise 0.55s ease 0.05s both;
+      max-height: calc(100vh - 2rem);
+      overflow: auto;
+    }
+
+    .controls h2 {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .field { display: grid; gap: 0.35rem; }
+
+    .field label {
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .field .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.55rem 0.7rem;
+      background: #fafcfb;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .input-row:focus-within {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      background: #fff;
+    }
+
+    .input-row--suffix {
+      grid-template-columns: 1fr auto;
+    }
+
+    .input-row span {
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .input-row input {
+      border: 0;
+      outline: 0;
+      width: 100%;
+      background: transparent;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg {
+      display: inline-flex;
+      gap: 0.2rem;
+      padding: 0.18rem;
+      background: #eef2ef;
+      border-radius: 10px;
+      width: fit-content;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 0.38rem 0.7rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .presets button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 0.35rem 0.7rem;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .presets button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #eef7f3;
+    }
+
+    .financed {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      padding: 0.7rem 0.8rem;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #eef6f2, #e7f1ec);
+      border: 1px solid #cfe0d7;
+    }
+
+    .financed[hidden] {
+      display: none !important;
+    }
+
+    .financed span { color: var(--muted); font-size: 0.82rem; }
+    .financed strong {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    .export-box {
+      display: grid;
+      gap: 0.45rem;
+      padding-top: 0.25rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .export-box .label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .export-box .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .results {
+      display: grid;
+      gap: 1.1rem;
+      animation: rise 0.55s ease 0.1s both;
+    }
+
+    .verdict {
+      display: grid;
+      gap: 0.45rem;
+      padding: 1.1rem 1.2rem;
+      border-radius: var(--radius);
+      background: var(--sac-soft);
+      border: 1px solid #c5e3d1;
+    }
+
+    .verdict[data-winner="price"] {
+      background: var(--price-soft);
+      border-color: #efd2ba;
+    }
+
+    .verdict[data-winner="tie"] {
+      background: #eef1ef;
+      border-color: var(--line);
+    }
+
+    .verdict .eyebrow {
+      font-size: 0.74rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .verdict p {
+      font-family: var(--display);
+      font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+      line-height: 1.2;
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (max-width: 640px) {
+      .compare { grid-template-columns: 1fr; }
+      .export-box .row { grid-template-columns: 1fr; }
+    }
+
+    .system {
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 0.25s ease;
+    }
+
+    .system:hover { transform: translateY(-2px); }
+
+    .system__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .system__head h3 {
+      font-size: 1.05rem;
+      font-weight: 650;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.28rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    .system--sac .badge { background: var(--sac-soft); color: var(--sac); }
+    .system--price .badge { background: var(--price-soft); color: var(--price); }
+
+    .system__body {
+      display: grid;
+      gap: 0.75rem;
+      padding: 1rem;
+    }
+
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      align-items: baseline;
+    }
+
+    .metric span { color: var(--muted); font-size: 0.86rem; }
+    .metric strong {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.98rem;
+    }
+
+    .metric--hero strong { font-size: 1.2rem; }
+    .system--sac .metric--hero strong { color: var(--sac); }
+    .system--price .metric--hero strong { color: var(--price); }
+
+    .divider {
+      height: 1px;
+      background: var(--line);
+      margin: 0.1rem 0;
+    }
+
+    .charts { display: grid; gap: 0.9rem; }
+
+    .chart-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem 1rem 0.75rem;
+    }
+
+    .chart-box h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.15rem;
+    }
+
+    .chart-box p {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .chart-box canvas {
+      display: block;
+      width: 100%;
+      height: 220px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: 0.35rem;
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 0.35rem;
+    }
+
+    .legend .sac { background: var(--sac); }
+    .legend .price { background: var(--price); }
+
+    .table-panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tabs {
+      display: inline-flex;
+      gap: 0.25rem;
+      padding: 0.2rem;
+      background: #eef2ef;
+      border-radius: 10px;
+    }
+
+    .tabs button {
+      border: 0;
+      background: transparent;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tabs button[aria-selected="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+
+    .table-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 420px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.86rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f7faf8;
+      text-align: right;
+      padding: 0.65rem 0.8rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      border-bottom: 1px solid var(--line);
+      z-index: 1;
+    }
+
+    thead th:first-child { text-align: left; }
+
+    tbody td {
+      text-align: right;
+      padding: 0.5rem 0.8rem;
+      border-bottom: 1px solid #eef2ef;
+    }
+
+    tbody td:first-child { text-align: left; font-weight: 600; }
+    tbody tr:hover td { background: #f8fbf9; }
+
+    footer.note {
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 1.25rem;
+      transform: translateX(-50%) translateY(120%);
+      background: var(--ink);
+      color: #fff;
+      padding: 0.7rem 1rem;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .print-only { display: none; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media print {
+      @page { margin: 12mm; size: A4; }
+
+      body {
+        background: #fff !important;
+        color: #000;
+      }
+
+      .wrap { width: 100%; padding: 0; }
+      .actions, .presets, .export-box, .tabs, .toast, .table-meta { display: none !important; }
+      .controls { position: static; box-shadow: none; border: 1px solid #ccc; }
+      .system, .chart-box, .table-panel, .verdict, .panel {
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .system:hover { transform: none; }
+      .table-wrap { max-height: none; overflow: visible; }
+      .print-only { display: block; margin-bottom: 0.75rem; font-size: 0.85rem; }
+      .charts { page-break-before: always; }
+      canvas { max-height: 200px !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="app-head">
+      <img
+        class="brand-logo"
+        src="Imagemgerada_1796413929709.png"
+        alt="Oliveira Santos — Direito Imobiliário e Planejamento Patrimonial"
+      />
+      <div class="head-row">
+        <h1>Simulador <em>SAC × Price</em></h1>
+        <div class="actions">
+          <button type="button" class="btn" id="btnCsv">Exportar CSV</button>
+          <button type="button" class="btn btn--primary" id="btnPdf">Exportar PDF</button>
+        </div>
+      </div>
+      <p>
+        Ajuste valor, entrada, juros, prazo e aporte mensal para comparar em tempo
+        real os dois sistemas de amortização.
+      </p>
+      <p class="print-only" id="printMeta"></p>
+    </header>
+
+    <div class="layout">
+      <aside class="panel controls" aria-label="Parâmetros do financiamento">
+        <h2>Parâmetros</h2>
+
+        <div class="field">
+          <label for="valor">Valor do financiamento</label>
+          <div class="input-row">
+            <span>R$</span>
+            <input id="valor" type="text" inputmode="decimal" value="400.000,00" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="entrada">Valor de entrada</label>
+          <div class="input-row">
+            <span>R$</span>
+            <input id="entrada" type="text" inputmode="decimal" value="80.000,00" />
+          </div>
+        </div>
+
+        <div class="financed">
+          <span>Valor financiado</span>
+          <strong id="financiado">R$&nbsp;320.000,00</strong>
+        </div>
+
+        <div class="field">
+          <label for="aporte">Aporte mensal</label>
+          <div class="input-row">
+            <span>R$</span>
+            <input id="aporte" type="text" inputmode="decimal" value="0,00" autocomplete="off" />
+          </div>
+          <div class="hint">Valor extra além da parcela — amortiza o saldo e pode encurtar o prazo</div>
+        </div>
+
+        <div class="financed" id="aporteImpact" hidden>
+          <span>Efeito do aporte</span>
+          <strong id="aporteImpactText">—</strong>
+        </div>
+
+        <div class="field">
+          <label for="taxa">Taxa de juros</label>
+          <div class="seg" role="group" aria-label="Base da taxa">
+            <button type="button" id="modeMensal" aria-pressed="true">Mensal</button>
+            <button type="button" id="modeAnual" aria-pressed="false">Anual</button>
+          </div>
+          <div class="input-row input-row--suffix">
+            <input id="taxa" type="text" inputmode="decimal" value="0,80" />
+            <span id="taxaSuffix">% a.m.</span>
+          </div>
+          <div class="hint" id="taxaEquiv">≈ 10,03% a.a. (composto)</div>
+        </div>
+
+        <div class="field">
+          <label for="parcelas">Número de parcelas</label>
+          <div class="input-row input-row--suffix">
+            <input id="parcelas" type="number" min="1" max="600" step="1" value="240" />
+            <span>meses</span>
+          </div>
+          <div class="presets" id="prazoPresets">
+            <button type="button" data-meses="120">10 anos</button>
+            <button type="button" data-meses="180">15 anos</button>
+            <button type="button" data-meses="240">20 anos</button>
+            <button type="button" data-meses="360">30 anos</button>
+          </div>
+        </div>
+
+        <div class="export-box">
+          <div class="label">Exportar</div>
+          <div class="row">
+            <button type="button" class="btn" id="btnCsvSide">CSV</button>
+            <button type="button" class="btn" id="btnPdfSide">PDF</button>
+          </div>
+          <div class="hint">CSV abre no Excel; PDF usa a impressão do navegador.</div>
+        </div>
+      </aside>
+
+      <main class="results">
+        <section class="verdict" id="verdict" data-winner="sac" aria-live="polite">
+          <div class="eyebrow">Resultado</div>
+          <p id="verdictText">Calculando…</p>
+        </section>
+
+        <section class="compare" aria-label="Comparativo SAC e Price">
+          <article class="system system--sac">
+            <div class="system__head">
+              <h3>SAC</h3>
+              <span class="badge" id="sacBadge">Menor custo</span>
+            </div>
+            <div class="system__body">
+              <div class="metric metric--hero">
+                <span>Total de juros</span>
+                <strong id="sacJuros">—</strong>
+              </div>
+              <div class="metric">
+                <span>Valor total pago</span>
+                <strong id="sacTotal">—</strong>
+              </div>
+              <div class="metric">
+                <span>Total aportado</span>
+                <strong id="sacAporte">—</strong>
+              </div>
+              <div class="divider"></div>
+              <div class="metric">
+                <span>1º desembolso</span>
+                <strong id="sacPrimeira">—</strong>
+              </div>
+              <div class="metric">
+                <span>Prestação (sem aporte)</span>
+                <strong id="sacPrestacao">—</strong>
+              </div>
+              <div class="metric">
+                <span>Último desembolso</span>
+                <strong id="sacUltima">—</strong>
+              </div>
+              <div class="metric">
+                <span>Parcelas usadas</span>
+                <strong id="sacN">—</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="system system--price">
+            <div class="system__head">
+              <h3>Price</h3>
+              <span class="badge" id="priceBadge">Parcelas fixas</span>
+            </div>
+            <div class="system__body">
+              <div class="metric metric--hero">
+                <span>Total de juros</span>
+                <strong id="priceJuros">—</strong>
+              </div>
+              <div class="metric">
+                <span>Valor total pago</span>
+                <strong id="priceTotal">—</strong>
+              </div>
+              <div class="metric">
+                <span>Total aportado</span>
+                <strong id="priceAporte">—</strong>
+              </div>
+              <div class="divider"></div>
+              <div class="metric">
+                <span>1º desembolso</span>
+                <strong id="pricePrimeira">—</strong>
+              </div>
+              <div class="metric">
+                <span>Prestação (sem aporte)</span>
+                <strong id="priceParcela">—</strong>
+              </div>
+              <div class="metric">
+                <span>Último desembolso</span>
+                <strong id="priceUltima">—</strong>
+              </div>
+              <div class="metric">
+                <span>Parcelas usadas</span>
+                <strong id="priceN">—</strong>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="charts">
+          <div class="chart-box">
+            <h3>Saldo devedor</h3>
+            <p>Evolução do principal restante ao longo do contrato</p>
+            <canvas id="chartSaldo" height="220"></canvas>
+            <div class="legend">
+              <span><i class="sac"></i>SAC</span>
+              <span><i class="price"></i>Price</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <h3>Desembolso mensal</h3>
+            <p>Prestação + aporte mensal, quando houver</p>
+            <canvas id="chartParcela" height="220"></canvas>
+            <div class="legend">
+              <span><i class="sac"></i>SAC</span>
+              <span><i class="price"></i>Price</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="table-panel" aria-label="Tabela de amortização">
+          <div class="table-toolbar">
+            <div class="tabs" role="tablist">
+              <button type="button" role="tab" id="tabSac" aria-selected="true" data-system="sac">Tabela SAC</button>
+              <button type="button" role="tab" id="tabPrice" aria-selected="false" data-system="price">Tabela Price</button>
+            </div>
+            <div class="table-meta" id="tableMeta"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parcela</th>
+                  <th>Prestação</th>
+                  <th>Aporte</th>
+                  <th>Total pago</th>
+                  <th>Juros</th>
+                  <th>Amortização</th>
+                  <th>Saldo</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <p class="footer note">
+          Cálculos locais no navegador. A conversão mensal ↔ anual usa juros compostos.
+          O aporte mensal entra depois da amortização regular e reduz o saldo devedor.
+        </p>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      valor: $("valor"),
+      entrada: $("entrada"),
+      taxa: $("taxa"),
+      parcelas: $("parcelas"),
+      aporte: $("aporte"),
+      financiado: $("financiado"),
+      aporteImpact: $("aporteImpact"),
+      aporteImpactText: $("aporteImpactText"),
+      taxaSuffix: $("taxaSuffix"),
+      taxaEquiv: $("taxaEquiv"),
+      modeMensal: $("modeMensal"),
+      modeAnual: $("modeAnual"),
+      verdict: $("verdict"),
+      verdictText: $("verdictText"),
+      sacBadge: $("sacBadge"),
+      priceBadge: $("priceBadge"),
+      sacJuros: $("sacJuros"),
+      sacTotal: $("sacTotal"),
+      sacAporte: $("sacAporte"),
+      sacPrimeira: $("sacPrimeira"),
+      sacPrestacao: $("sacPrestacao"),
+      sacUltima: $("sacUltima"),
+      sacN: $("sacN"),
+      priceJuros: $("priceJuros"),
+      priceTotal: $("priceTotal"),
+      priceAporte: $("priceAporte"),
+      priceParcela: $("priceParcela"),
+      pricePrimeira: $("pricePrimeira"),
+      priceUltima: $("priceUltima"),
+      priceN: $("priceN"),
+      tbody: $("tbody"),
+      tableMeta: $("tableMeta"),
+      chartSaldo: $("chartSaldo"),
+      chartParcela: $("chartParcela"),
+      printMeta: $("printMeta"),
+      toast: $("toast"),
+    };
+
+    let activeSystem = "sac";
+    let rateMode = "mensal"; // mensal | anual
+    let lastSim = null;
+    let toastTimer = null;
+
+    function parseBR(str) {
+      if (typeof str !== "string") return Number(str) || 0;
+      const cleaned = str.trim().replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatBR(n, digits = 2) {
+      return n.toLocaleString("pt-BR", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
+    }
+
+    function money(n) {
+      return "R$\u00a0" + formatBR(n);
+    }
+
+    function clamp(n, min, max) {
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function monthlyFromAnnual(annualPct) {
+      const a = annualPct / 100;
+      return (Math.pow(1 + a, 1 / 12) - 1) * 100;
+    }
+
+    function annualFromMonthly(monthlyPct) {
+      const i = monthlyPct / 100;
+      return (Math.pow(1 + i, 12) - 1) * 100;
+    }
+
+    function getMonthlyRatePct() {
+      const raw = Math.max(0, parseBR(els.taxa.value));
+      return rateMode === "mensal" ? raw : monthlyFromAnnual(raw);
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2200);
+    }
+
+    function setRateMode(next) {
+      if (next === rateMode) return;
+      const current = Math.max(0, parseBR(els.taxa.value));
+      const converted =
+        next === "anual" ? annualFromMonthly(current) : monthlyFromAnnual(current);
+      rateMode = next;
+      els.modeMensal.setAttribute("aria-pressed", next === "mensal" ? "true" : "false");
+      els.modeAnual.setAttribute("aria-pressed", next === "anual" ? "true" : "false");
+      els.taxaSuffix.textContent = next === "mensal" ? "% a.m." : "% a.a.";
+      // Mantém precisão suficiente para ida e volta sem distorcer o cenário
+      els.taxa.value = formatBR(converted, next === "mensal" ? 6 : 4);
+      simulate();
+    }
+
+    function simulateSAC(principal, rate, n, aporte) {
+      const rows = [];
+      let saldo = principal;
+      const amortBase = n > 0 ? principal / n : 0;
+      let jurosTotal = 0;
+      let amortTotal = 0;
+      let aporteTotal = 0;
+
+      rows.push({
+        n: 0,
+        prestacao: 0,
+        aporte: 0,
+        parcela: 0,
+        juros: 0,
+        amort: 0,
+        saldo,
+      });
+
+      for (let k = 1; k <= n && saldo > 1e-8; k++) {
+        const juros = saldo * rate;
+        let amortReg = Math.min(amortBase, saldo);
+        const aporteUsed = Math.min(Math.max(aporte, 0), Math.max(saldo - amortReg, 0));
+        let amort = amortReg + aporteUsed;
+        if (amort > saldo) {
+          amort = saldo;
+          amortReg = Math.min(amortReg, saldo);
+        }
+        const prestacao = juros + amortReg;
+        const parcela = juros + amort;
+        saldo = Math.max(0, saldo - amort);
+        jurosTotal += juros;
+        amortTotal += amort;
+        aporteTotal += aporteUsed;
+        rows.push({
+          n: k,
+          prestacao,
+          aporte: aporteUsed,
+          parcela,
+          juros,
+          amort,
+          saldo,
+        });
+        if (saldo <= 1e-8) break;
+      }
+
+      return {
+        rows,
+        jurosTotal,
+        amortTotal,
+        aporteTotal,
+        total: jurosTotal + amortTotal,
+        primeira: rows[1]?.parcela ?? 0,
+        primeiraPrestacao: rows[1]?.prestacao ?? 0,
+        ultima: rows[rows.length - 1]?.parcela ?? 0,
+        usadas: Math.max(0, rows.length - 1),
+        pmtBase: rows[1]?.prestacao ?? 0,
+      };
+    }
+
+    function simulatePrice(principal, rate, n, aporte) {
+      const rows = [];
+      let saldo = principal;
+      let pmt = 0;
+      if (n > 0) {
+        if (rate === 0) pmt = principal / n;
+        else {
+          const f = Math.pow(1 + rate, n);
+          pmt = (principal * rate * f) / (f - 1);
+        }
+      }
+
+      let jurosTotal = 0;
+      let amortTotal = 0;
+      let aporteTotal = 0;
+      rows.push({
+        n: 0,
+        prestacao: 0,
+        aporte: 0,
+        parcela: 0,
+        juros: 0,
+        amort: 0,
+        saldo,
+      });
+
+      for (let k = 1; k <= n && saldo > 1e-8; k++) {
+        const juros = saldo * rate;
+        let amortReg = Math.min(pmt - juros, saldo);
+        if (amortReg < 0) amortReg = 0;
+        const aporteUsed = Math.min(Math.max(aporte, 0), Math.max(saldo - amortReg, 0));
+        let amort = amortReg + aporteUsed;
+        if (amort > saldo) {
+          amort = saldo;
+          amortReg = Math.min(amortReg, saldo);
+        }
+        const prestacao = juros + amortReg;
+        const parcela = juros + amort;
+        saldo = Math.max(0, saldo - amort);
+        jurosTotal += juros;
+        amortTotal += amort;
+        aporteTotal += aporteUsed;
+        rows.push({
+          n: k,
+          prestacao,
+          aporte: aporteUsed,
+          parcela,
+          juros,
+          amort,
+          saldo,
+        });
+        if (saldo <= 1e-8) break;
+      }
+
+      return {
+        rows,
+        jurosTotal,
+        amortTotal,
+        aporteTotal,
+        total: jurosTotal + amortTotal,
+        primeira: rows[1]?.parcela ?? 0,
+        primeiraPrestacao: rows[1]?.prestacao ?? 0,
+        ultima: rows[rows.length - 1]?.parcela ?? 0,
+        usadas: Math.max(0, rows.length - 1),
+        pmtBase: pmt,
+      };
+    }
+
+    function sampleSeries(rows, maxPoints = 48) {
+      if (rows.length <= maxPoints) return rows;
+      const out = [];
+      const step = (rows.length - 1) / (maxPoints - 1);
+      for (let i = 0; i < maxPoints; i++) out.push(rows[Math.round(i * step)]);
+      return out;
+    }
+
+    function drawLineChart(canvas, seriesA, seriesB, colorA, colorB) {
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = Math.max(
+        canvas.clientWidth ||
+          (canvas.parentElement && canvas.parentElement.clientWidth) ||
+          0,
+        0
+      );
+      const cssH = 220;
+
+      // Layout ainda não calculou a largura — redesenha no próximo frame
+      if (cssW < 2) {
+        if (!canvas._chartRetry) {
+          canvas._chartRetry = true;
+          requestAnimationFrame(() => {
+            canvas._chartRetry = false;
+            drawLineChart(canvas, seriesA, seriesB, colorA, colorB);
+          });
+        }
+        return;
+      }
+
+      canvas.width = Math.max(1, Math.floor(cssW * dpr));
+      canvas.height = Math.max(1, Math.floor(cssH * dpr));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const pad = { t: 12, r: 12, b: 28, l: 54 };
+      const w = Math.max(cssW - pad.l - pad.r, 1);
+      const h = Math.max(cssH - pad.t - pad.b, 1);
+      const values = [...seriesA, ...seriesB].filter((v) => Number.isFinite(v));
+      const maxV = Math.max(1, ...(values.length ? values : [1]));
+      const minV = 0;
+
+      ctx.clearRect(0, 0, cssW, cssH);
+      ctx.strokeStyle = "#d8e0db";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (h * i) / 4;
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l + w, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#6b7a73";
+      ctx.font = "11px DM Sans, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i <= 4; i++) {
+        const val = maxV - ((maxV - minV) * i) / 4;
+        const y = pad.t + (h * i) / 4;
+        const label = val >= 1000 ? (val / 1000).toFixed(0) + "k" : formatBR(val, 0);
+        ctx.fillText(label, pad.l - 8, y);
+      }
+
+      function path(data, color) {
+        if (!data.length) return;
+        ctx.beginPath();
+        data.forEach((v, i) => {
+          const safe = Number.isFinite(v) ? v : 0;
+          const x = pad.l + (w * i) / Math.max(data.length - 1, 1);
+          const y = pad.t + h - ((safe - minV) / (maxV - minV || 1)) * h;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.25;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      }
+
+      path(seriesA, colorA);
+      path(seriesB, colorB);
+
+      ctx.fillStyle = "#6b7a73";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText("início", pad.l, pad.t + h + 8);
+      ctx.fillText("fim", pad.l + w, pad.t + h + 8);
+    }
+
+    function renderTable(sim) {
+      const rows = sim.rows;
+      const showEvery = rows.length > 260 ? 12 : 1;
+      const frag = document.createDocumentFragment();
+
+      rows.forEach((r) => {
+        if (r.n !== 0 && r.n !== rows.length - 1 && r.n % showEvery !== 0) return;
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + r.n + "</td>" +
+          "<td>" + money(r.prestacao) + "</td>" +
+          "<td>" + money(r.aporte) + "</td>" +
+          "<td>" + money(r.parcela) + "</td>" +
+          "<td>" + money(r.juros) + "</td>" +
+          "<td>" + money(r.amort) + "</td>" +
+          "<td>" + money(r.saldo) + "</td>";
+        frag.appendChild(tr);
+      });
+
+      els.tbody.replaceChildren(frag);
+      els.tableMeta.textContent =
+        showEvery > 1
+          ? "Mostrando a cada " + showEvery + " parcelas (" + (rows.length - 1) + " no total)"
+          : rows.length - 1 + " parcelas";
+    }
+
+    function csvEscape(v) {
+      const s = String(v).replace(/"/g, '""');
+      return '"' + s + '"';
+    }
+
+    function rowsToCsv(systemName, sim) {
+      const lines = [];
+      lines.push(["Sistema", systemName].map(csvEscape).join(";"));
+      lines.push(
+        ["Parcela", "Prestacao", "Aporte", "Total pago", "Juros", "Amortizacao", "Saldo"]
+          .map(csvEscape)
+          .join(";")
+      );
+      sim.rows.forEach((r) => {
+        lines.push(
+          [
+            r.n,
+            formatBR(r.prestacao),
+            formatBR(r.aporte),
+            formatBR(r.parcela),
+            formatBR(r.juros),
+            formatBR(r.amort),
+            formatBR(r.saldo),
+          ]
+            .map(csvEscape)
+            .join(";")
+        );
+      });
+      return lines.join("\r\n");
+    }
+
+    function exportCsv() {
+      if (!lastSim) return;
+      const p = lastSim.params;
+      const header = [
+        "Simulador SAC x Price",
+        "Valor;" + formatBR(p.valor),
+        "Entrada;" + formatBR(p.entrada),
+        "Financiado;" + formatBR(p.principal),
+        "Taxa mensal (%);" + formatBR(p.ratePct, 6),
+        "Taxa anual equivalente (%);" + formatBR(p.annualPct, 4),
+        "Parcelas contratadas;" + p.n,
+        "Aporte mensal;" + formatBR(p.aporte),
+        "",
+        "Resumo SAC;Juros;" + formatBR(lastSim.sac.jurosTotal) + ";Total;" + formatBR(lastSim.sac.total) + ";Aportado;" + formatBR(lastSim.sac.aporteTotal) + ";Parcelas;" + lastSim.sac.usadas,
+        "Resumo Price;Juros;" + formatBR(lastSim.price.jurosTotal) + ";Total;" + formatBR(lastSim.price.total) + ";Aportado;" + formatBR(lastSim.price.aporteTotal) + ";Parcelas;" + lastSim.price.usadas,
+        "",
+      ].join("\r\n");
+
+      const body =
+        rowsToCsv("SAC", lastSim.sac) +
+        "\r\n\r\n" +
+        rowsToCsv("PRICE", lastSim.price);
+
+      const blob = new Blob(["\uFEFF" + header + "\r\n" + body], {
+        type: "text/csv;charset=utf-8;",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = "simulacao-sac-price-" + stamp + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("CSV baixado");
+    }
+
+    function exportPdf() {
+      if (!lastSim) return;
+      const p = lastSim.params;
+      els.printMeta.textContent =
+        "Gerado em " +
+        new Date().toLocaleString("pt-BR") +
+        " · Financiado " +
+        money(p.principal) +
+        " · Taxa " +
+        formatBR(p.ratePct, 4) +
+        "% a.m. (" +
+        formatBR(p.annualPct, 2) +
+        "% a.a.) · " +
+        p.n +
+        " meses · Aporte mensal " +
+        money(p.aporte);
+      showToast("Escolha “Salvar como PDF” na impressão");
+      setTimeout(() => window.print(), 180);
+    }
+
+    function simulate() {
+      const valor = Math.max(0, parseBR(els.valor.value));
+      const entrada = clamp(parseBR(els.entrada.value), 0, valor);
+      const principal = Math.max(0, valor - entrada);
+      const ratePct = getMonthlyRatePct();
+      const rate = ratePct / 100;
+      const annualPct = annualFromMonthly(ratePct);
+      const n = clamp(Math.round(Number(els.parcelas.value) || 0), 1, 600);
+      const aporte = Math.max(0, parseBR(els.aporte.value));
+
+      els.financiado.textContent = money(principal);
+
+      if (rateMode === "mensal") {
+        els.taxaEquiv.textContent = "≈ " + formatBR(annualPct, 4) + "% a.a. (composto)";
+      } else {
+        els.taxaEquiv.textContent = "≈ " + formatBR(ratePct, 6) + "% a.m. (composto)";
+      }
+
+      const sac = simulateSAC(principal, rate, n, aporte);
+      const price = simulatePrice(principal, rate, n, aporte);
+      const sacBase = aporte > 0 ? simulateSAC(principal, rate, n, 0) : sac;
+      const priceBase = aporte > 0 ? simulatePrice(principal, rate, n, 0) : price;
+
+      lastSim = {
+        sac,
+        price,
+        params: { valor, entrada, principal, ratePct, annualPct, n, aporte },
+      };
+
+      els.sacJuros.textContent = money(sac.jurosTotal);
+      els.sacTotal.textContent = money(sac.total);
+      els.sacAporte.textContent = money(sac.aporteTotal);
+      els.sacPrimeira.textContent = money(sac.primeira);
+      els.sacPrestacao.textContent = money(sac.primeiraPrestacao);
+      els.sacUltima.textContent = money(sac.ultima);
+      els.sacN.textContent = sac.usadas + " / " + n;
+
+      els.priceJuros.textContent = money(price.jurosTotal);
+      els.priceTotal.textContent = money(price.total);
+      els.priceAporte.textContent = money(price.aporteTotal);
+      els.priceParcela.textContent = money(price.pmtBase || 0);
+      els.pricePrimeira.textContent = money(price.primeira);
+      els.priceUltima.textContent = money(price.ultima);
+      els.priceN.textContent = price.usadas + " / " + n;
+
+      if (aporte > 0 && principal > 0) {
+        const jurosSalvos = Math.max(
+          sacBase.jurosTotal - sac.jurosTotal,
+          priceBase.jurosTotal - price.jurosTotal
+        );
+        const mesesSalvos = Math.max(
+          sacBase.usadas - sac.usadas,
+          priceBase.usadas - price.usadas
+        );
+        els.aporteImpact.hidden = false;
+        els.aporteImpactText.textContent =
+          "−" + money(jurosSalvos) + " juros · −" + mesesSalvos + " meses";
+      } else {
+        els.aporteImpact.hidden = true;
+      }
+
+      const diff = price.jurosTotal - sac.jurosTotal;
+      if (principal <= 0) {
+        els.verdict.dataset.winner = "tie";
+        els.verdictText.textContent = "Informe um valor financiado maior que zero para simular.";
+        els.sacBadge.textContent = "—";
+        els.priceBadge.textContent = "—";
+      } else if (Math.abs(diff) < 0.5) {
+        els.verdict.dataset.winner = "tie";
+        els.verdictText.textContent = "Neste cenário, SAC e Price geram juros praticamente iguais.";
+        els.sacBadge.textContent = "Empate";
+        els.priceBadge.textContent = "Empate";
+      } else if (diff > 0) {
+        els.verdict.dataset.winner = "sac";
+        let text = "SAC economiza " + money(diff) + " em juros em relação ao Price.";
+        if (aporte > 0) {
+          text +=
+            " Com aporte de " +
+            money(aporte) +
+            "/mês, o SAC termina em " +
+            sac.usadas +
+            " parcelas.";
+        }
+        els.verdictText.textContent = text;
+        els.sacBadge.textContent = "Menor custo";
+        els.priceBadge.textContent = "Parcelas fixas";
+      } else {
+        els.verdict.dataset.winner = "price";
+        let text = "Price economiza " + money(-diff) + " em juros em relação ao SAC.";
+        if (aporte > 0) {
+          text +=
+            " Com aporte de " +
+            money(aporte) +
+            "/mês, o Price termina em " +
+            price.usadas +
+            " parcelas.";
+        }
+        els.verdictText.textContent = text;
+        els.sacBadge.textContent = "Alternativa";
+        els.priceBadge.textContent = "Menor custo";
+      }
+
+      const sacSample = sampleSeries(sac.rows);
+      const priceSample = sampleSeries(price.rows);
+      const len = Math.max(sacSample.length, priceSample.length);
+      const saldoSac = [];
+      const saldoPrice = [];
+      const parcSac = [];
+      const parcPrice = [];
+      for (let i = 0; i < len; i++) {
+        const sa = sacSample[Math.min(i, sacSample.length - 1)];
+        const pr = priceSample[Math.min(i, priceSample.length - 1)];
+        saldoSac.push(sa.saldo);
+        saldoPrice.push(pr.saldo);
+        parcSac.push(sa.parcela);
+        parcPrice.push(pr.parcela);
+      }
+
+      drawLineChart(els.chartSaldo, saldoSac, saldoPrice, "#1f7a4d", "#b45a1a");
+      drawLineChart(els.chartParcela, parcSac, parcPrice, "#1f7a4d", "#b45a1a");
+      renderTable(activeSystem === "sac" ? sac : price);
+    }
+
+    function bindMoneyInput(el) {
+      el.addEventListener("blur", () => {
+        const n = parseBR(el.value);
+        let digits = 2;
+        if (el === els.taxa) digits = rateMode === "mensal" ? 6 : 4;
+        el.value = formatBR(Math.max(0, n), digits);
+        simulate();
+      });
+      el.addEventListener("input", simulate);
+    }
+
+    ["valor", "entrada", "taxa", "aporte"].forEach((id) => bindMoneyInput(els[id]));
+    els.parcelas.addEventListener("input", simulate);
+    els.parcelas.addEventListener("change", () => {
+      els.parcelas.value = String(clamp(Math.round(Number(els.parcelas.value) || 1), 1, 600));
+      simulate();
+    });
+
+    els.modeMensal.addEventListener("click", () => setRateMode("mensal"));
+    els.modeAnual.addEventListener("click", () => setRateMode("anual"));
+
+    document.getElementById("prazoPresets").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-meses]");
+      if (!btn) return;
+      els.parcelas.value = btn.dataset.meses;
+      simulate();
+    });
+
+    document.querySelector(".tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-system]");
+      if (!btn || !lastSim) return;
+      activeSystem = btn.dataset.system;
+      document.querySelectorAll(".tabs button").forEach((b) => {
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
+      renderTable(activeSystem === "sac" ? lastSim.sac : lastSim.price);
+    });
+
+    ["btnCsv", "btnCsvSide"].forEach((id) => $(id).addEventListener("click", exportCsv));
+    ["btnPdf", "btnPdfSide"].forEach((id) => $(id).addEventListener("click", exportPdf));
+
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (lastSim) simulate();
+      }, 120);
+    });
+
+    // Redesenha após fontes/layout estabilizarem (evita canvas com largura 0)
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (lastSim) simulate();
+      });
+    }
+
+    simulate();
+  </script>
+</body>
+</html>
