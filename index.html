@@ -587,14 +587,15 @@
     }
 
     @media print {
-      @page { margin: 28mm 12mm 12mm; size: A4; }
+      /* margem superior grande: disclaimer fica nessa faixa, sem cobrir o conteúdo */
+      @page { margin: 42mm 12mm 14mm; size: A4; }
 
       body {
         background: #fff !important;
         color: #000;
       }
 
-      .wrap { width: 100%; padding: 0; }
+      .wrap { width: 100%; padding: 8mm 0 0; }
       .actions, .presets, .export-box, .tabs, .toast, .table-meta { display: none !important; }
       .controls { position: static; box-shadow: none; border: 1px solid #ccc; }
       .system, .chart-box, .table-panel, .verdict, .panel {
@@ -604,15 +605,16 @@
       .system:hover { transform: none; }
       .table-wrap { max-height: none; overflow: visible; }
       .print-only { display: block; margin-bottom: 0.75rem; font-size: 0.85rem; }
-      /* fixed no print → Chrome/Edge repetem no topo de cada página */
+      /* fixed no print → Chrome/Edge repetem no topo de cada página;
+         top negativo empurra o aviso para a margem, longe do conteúdo */
       .print-disclaimer {
         display: block;
         position: fixed;
-        top: 0;
+        top: -34mm;
         left: 0;
         right: 0;
         margin: 0;
-        padding: 0.45rem 0.65rem;
+        padding: 0.55rem 0.7rem;
         border: 1px solid #999;
         background: #fff;
         font-size: 0.78rem;
