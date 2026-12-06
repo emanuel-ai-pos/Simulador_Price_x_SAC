@@ -521,14 +521,14 @@
       max-height: 420px;
     }
 
-    table {
+    .table-wrap table {
       width: 100%;
       border-collapse: collapse;
       font-variant-numeric: tabular-nums;
       font-size: 0.86rem;
     }
 
-    thead th {
+    .table-wrap thead th {
       position: sticky;
       top: 0;
       background: #f7faf8;
@@ -540,16 +540,34 @@
       z-index: 1;
     }
 
-    thead th:first-child { text-align: left; }
+    .table-wrap thead th:first-child { text-align: left; }
 
-    tbody td {
+    .table-wrap tbody td {
       text-align: right;
       padding: 0.5rem 0.8rem;
       border-bottom: 1px solid #eef2ef;
     }
 
-    tbody td:first-child { text-align: left; font-weight: 600; }
-    tbody tr:hover td { background: #f8fbf9; }
+    .table-wrap tbody td:first-child { text-align: left; font-weight: 600; }
+    .table-wrap tbody tr:hover td { background: #f8fbf9; }
+
+    /* Casca de impressão: thead se repete em cada página sem sobrepor */
+    .print-shell {
+      width: 100%;
+      border-collapse: collapse;
+      border-spacing: 0;
+    }
+
+    .print-shell > thead {
+      display: none;
+    }
+
+    .print-shell > thead > tr > td,
+    .print-shell > tbody > tr > td {
+      padding: 0;
+      border: 0;
+      vertical-align: top;
+    }
 
     footer.note {
       margin-top: 0.35rem;
@@ -587,15 +605,14 @@
     }
 
     @media print {
-      /* margem superior grande: disclaimer fica nessa faixa, sem cobrir o conteúdo */
-      @page { margin: 42mm 12mm 14mm; size: A4; }
+      @page { margin: 12mm; size: A4; }
 
       body {
         background: #fff !important;
         color: #000;
       }
 
-      .wrap { width: 100%; padding: 8mm 0 0; }
+      .wrap { width: 100%; padding: 0; }
       .actions, .presets, .export-box, .tabs, .toast, .table-meta { display: none !important; }
       .controls { position: static; box-shadow: none; border: 1px solid #ccc; }
       .system, .chart-box, .table-panel, .verdict, .panel {
@@ -605,21 +622,20 @@
       .system:hover { transform: none; }
       .table-wrap { max-height: none; overflow: visible; }
       .print-only { display: block; margin-bottom: 0.75rem; font-size: 0.85rem; }
-      /* fixed no print → Chrome/Edge repetem no topo de cada página;
-         top negativo empurra o aviso para a margem, longe do conteúdo */
+      .print-shell > thead {
+        display: table-header-group;
+      }
+      .print-shell > tbody {
+        display: table-row-group;
+      }
       .print-disclaimer {
         display: block;
-        position: fixed;
-        top: -34mm;
-        left: 0;
-        right: 0;
-        margin: 0;
+        margin: 0 0 0.85rem;
         padding: 0.55rem 0.7rem;
         border: 1px solid #999;
         background: #fff;
-        font-size: 0.78rem;
-        line-height: 1.35;
-        z-index: 9999;
+        font-size: 0.82rem;
+        line-height: 1.4;
       }
       .charts { page-break-before: always; }
       canvas { max-height: 200px !important; }
@@ -627,9 +643,19 @@
   </style>
 </head>
 <body>
-  <p class="print-only print-disclaimer">
-    <strong>Importante:</strong> Esta é uma simulação. Os valores definitivos devem ser obtidos junto à instituição financeira responsável pelo financiamento.
-  </p>
+  <table class="print-shell">
+    <thead>
+      <tr>
+        <td>
+          <p class="print-disclaimer">
+            <strong>Importante:</strong> Esta é uma simulação. Os valores definitivos devem ser obtidos junto à instituição financeira responsável pelo financiamento.
+          </p>
+        </td>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
   <div class="wrap">
     <header class="app-head">
       <img
@@ -865,6 +891,10 @@
       </main>
     </div>
   </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
