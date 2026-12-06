@@ -587,7 +587,7 @@
     }
 
     @media print {
-      @page { margin: 12mm; size: A4; }
+      @page { margin: 28mm 12mm 12mm; size: A4; }
 
       body {
         background: #fff !important;
@@ -604,12 +604,30 @@
       .system:hover { transform: none; }
       .table-wrap { max-height: none; overflow: visible; }
       .print-only { display: block; margin-bottom: 0.75rem; font-size: 0.85rem; }
+      /* fixed no print → Chrome/Edge repetem no topo de cada página */
+      .print-disclaimer {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        margin: 0;
+        padding: 0.45rem 0.65rem;
+        border: 1px solid #999;
+        background: #fff;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        z-index: 9999;
+      }
       .charts { page-break-before: always; }
       canvas { max-height: 200px !important; }
     }
   </style>
 </head>
 <body>
+  <p class="print-only print-disclaimer">
+    <strong>Importante:</strong> Esta é uma simulação. Os valores definitivos devem ser obtidos junto à instituição financeira responsável pelo financiamento.
+  </p>
   <div class="wrap">
     <header class="app-head">
       <img
